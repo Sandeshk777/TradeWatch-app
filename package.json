@@ -10,7 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@klinecharts/extension": "^0.1.0",
     "@tabler/icons-react": "^3.62.0",
     "klinecharts": "^9.8.12",
     "lucide-react": "^1.96.0",
