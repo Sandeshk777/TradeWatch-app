@@ -1140,8 +1140,6 @@
 
 // ....................
 
-
-
 import {
   useEffect,
   useRef,
@@ -1150,14 +1148,7 @@ import {
   useMemo,
   type ComponentType,
 } from 'react';
-import {
-  init,
-  dispose,
-  LineType,
-  type Chart as KChart,
-  type DeepPartial,
-  type Styles,
-} from 'klinecharts';
+import { init, dispose, type Chart as KChart } from 'klinecharts';
 import {
   AlarmClock,
   ArrowUpRight,
@@ -1303,10 +1294,10 @@ const WATCHLIST: WatchItem[] = [
   { symbol: 'SHIBUSDT', label: 'SHIB', badge: 'SHIB', badgeColor: '#ff0000', last: '0.0000245', chg: '0.0000006', chgPct: '2.51%', up: true },
 ];
 
-const DARK_STYLES: DeepPartial<Styles> = {
+const DARK_STYLES: Record<string, any> = {
   grid: {
-    horizontal: { color: '#1b1f2a', size: 1, style: LineType.Dashed },
-    vertical: { color: '#1b1f2a', size: 1, style: LineType.Dashed },
+    horizontal: { color: '#1b1f2a', size: 1, style: 'dashed' },
+    vertical: { color: '#1b1f2a', size: 1, style: 'dashed' },
   },
   candle: {
     bar: {
@@ -1323,8 +1314,8 @@ const DARK_STYLES: DeepPartial<Styles> = {
         upColor: '#26a69a',
         downColor: '#ef5350',
         noChangeColor: '#888888',
-        line: { style: LineType.Dashed, dashedValue: [3, 3], size: 1 },
-        text: { color: '#ffffff', size: 12, family: 'system-ui', weight: 600 },
+        line: { style: 'dashed', dashedValue: [3, 3], size: 1 },
+        text: { color: '#ffffff', size: 12, family: 'system-ui', weight: '600' },
       },
     },
   },
@@ -1338,11 +1329,11 @@ const DARK_STYLES: DeepPartial<Styles> = {
   },
   crosshair: {
     horizontal: {
-      line: { color: '#787b86', style: LineType.Dashed, dashedValue: [4, 4], size: 1 },
+      line: { color: '#787b86', style: 'dashed', dashedValue: [4, 4], size: 1 },
       text: { color: '#ffffff', backgroundColor: '#ef5350' },
     },
     vertical: {
-      line: { color: '#787b86', style: LineType.Dashed, dashedValue: [4, 4], size: 1 },
+      line: { color: '#787b86', style: 'dashed', dashedValue: [4, 4], size: 1 },
       text: { color: '#ffffff', backgroundColor: '#2a2e39' },
     },
   },
@@ -1353,10 +1344,10 @@ const DARK_STYLES: DeepPartial<Styles> = {
   },
 };
 
-const LIGHT_STYLES: DeepPartial<Styles> = {
+const LIGHT_STYLES: Record<string, any> = {
   grid: {
-    horizontal: { color: '#f0f3fa', size: 1, style: LineType.Dashed },
-    vertical: { color: '#f0f3fa', size: 1, style: LineType.Dashed },
+    horizontal: { color: '#f0f3fa', size: 1, style: 'dashed' },
+    vertical: { color: '#f0f3fa', size: 1, style: 'dashed' },
   },
   candle: {
     bar: {
@@ -1498,11 +1489,10 @@ export default function Chart({
       ...baseStyles,
       candle: {
         ...baseStyles.candle,
-        type: chartType as any,
+        type: chartType,
       },
     });
 
-    // Default indicators - track pane IDs
     indicatorPanesRef.current = {};
     try {
       chart.createIndicator('MA', true, { id: 'candle_pane' });
@@ -1596,7 +1586,7 @@ export default function Chart({
       ...baseStyles,
       candle: {
         ...baseStyles.candle,
-        type: chartType as any,
+        type: chartType,
       },
     });
   }, [theme, chartType]);
@@ -1781,7 +1771,6 @@ export default function Chart({
 
   return (
     <div className={`tv-shell ${theme}`}>
-      {/* ================= TOP BAR ================= */}
       <header className="tv-topbar">
         <div className="tv-topbar-left">
           <button
@@ -1909,7 +1898,6 @@ export default function Chart({
         </div>
       </header>
 
-      {/* Indicator dropdown */}
       {showIndicatorMenu && (
         <div className="tv-indicator-popover">
           <div className="tv-popover-title">Indicators</div>
@@ -1950,9 +1938,7 @@ export default function Chart({
         </div>
       )}
 
-      {/* ================= MAIN WORKSPACE ================= */}
       <div className="tv-workspace">
-        {/* ---------- LEFT DRAWING RAIL ---------- */}
         <aside className={`tv-left-rail ${toolsDrawerOpen ? 'open' : ''}`}>
           {LEFT_RAIL_TOOLS.map((tool) => (
             <button
@@ -1994,9 +1980,7 @@ export default function Chart({
           </button>
         </aside>
 
-        {/* ---------- CENTER CHART AREA ---------- */}
         <main className="tv-chart-column">
-          {/* Floating top-center drawing toolbar */}
           <div
             ref={toolbarRef}
             className="tv-floating-bar"
@@ -2037,7 +2021,6 @@ export default function Chart({
             </button>
           </div>
 
-          {/* Chart header / OHLC legend overlay */}
           <div className="tv-chart-overlay-top">
             <div className="tv-chart-title-row">
               <span className="tv-asset-icon">
@@ -2078,7 +2061,6 @@ export default function Chart({
             )}
           </div>
 
-          {/* klinecharts mount */}
           <div
             ref={containerRef}
             className="tv-chart-canvas"
@@ -2087,12 +2069,10 @@ export default function Chart({
             }}
           />
 
-          {/* Watermark */}
           <div className="tv-watermark">
             TradeWatch<span>{symbol}</span>
           </div>
 
-          {/* Bottom range bar */}
           <div className="tv-bottom-bar">
             <div className="tv-range-pills">
               {BOTTOM_RANGES.map((r) => (
@@ -2109,7 +2089,6 @@ export default function Chart({
           </div>
         </main>
 
-        {/* ---------- RIGHT WATCHLIST SIDEBAR ---------- */}
         <aside className={`tv-right-sidebar ${watchlistOpen ? '' : 'collapsed'}`}>
           <div className="tv-watchlist-header">
             <div className="tv-watchlist-title">
@@ -2224,7 +2203,6 @@ export default function Chart({
           </div>
         </aside>
 
-        {/* ---------- FAR-RIGHT UTILITY RAIL ---------- */}
         <aside className="tv-utility-rail">
           {[
             { id: 'watchlist' as const, label: 'Watchlist', icon: List },
