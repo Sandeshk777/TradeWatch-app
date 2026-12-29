@@ -1194,7 +1194,15 @@ import {
   IconLine,
   IconStairs,
 } from '@tabler/icons-react';
-import { fetchCandles, subscribeCandles, type Candle } from '../data/api';
+import {
+  fetchCandlesWithMeta,
+  inferMarketMeta,
+  isUsIndexSymbol,
+  subscribeCandles,
+  type Candle,
+  type CandleMeta,
+  type MarketKind,
+} from '../data/api';
 import './Chart.css';
 
 type GlyphIcon = ComponentType<{ size?: number; strokeWidth?: number }>;
@@ -1228,11 +1236,31 @@ interface WatchItem {
   label: string;
   badge: string;
   badgeColor: string;
+  category: MarketKind;
+  region?: 'INDIA' | 'US' | 'CRYPTO';
+  currency: 'USD' | 'INR';
   hasD?: boolean;
   last: string;
   chg: string;
   chgPct: string;
   up: boolean;
+}
+
+type WatchFilter = 'ALL' | 'INDIA' | 'US' | 'CRYPTO';
+
+const INTRADAY_INTERVALS = new Set(['1m', '5m', '15m', '30m', '1h', '4h']);
+
+function formatSourceTag(kind: MarketKind): string {
+  switch (kind) {
+    case 'ETF':
+      return 'NSE/ETF';
+    case 'INDEX':
+      return 'INDEX';
+    case 'NAV':
+      return 'NAV';
+    default:
+      return 'CRYPTO';
+  }
 }
 
 const TOP_INTERVALS = ['1m', '5m', '15m', '30m', '1h', '4h', 'D', 'W'];
@@ -1266,32 +1294,43 @@ const FLOATING_TOOLS: { name: string; label: string; icon: GlyphIcon }[] = [
 const INDICATORS = ['MA', 'EMA', 'BOLL', 'VOL', 'MACD', 'RSI', 'KDJ', 'CCI'];
 
 const WATCHLIST: WatchItem[] = [
-  { symbol: 'NIFTY', label: 'NIFTY', badge: '50', badgeColor: '#3b5bdb', hasD: true, last: '25,319.8', chg: '39.45', chgPct: '0.16%', up: true },
-  { symbol: 'BANKNIFTY', label: 'BANKNIFTY', badge: 'BAN', badgeColor: '#1864ab', hasD: true, last: '63,259.5', chg: '282.40', chgPct: '0.45%', up: true },
-  { symbol: 'SENSEX', label: 'SENSEX', badge: 'SENS', badgeColor: '#0b7285', hasD: true, last: '82,394.5', chg: '215.34', chgPct: '0.26%', up: true },
-  { symbol: 'SPX', label: 'SPX', badge: '500', badgeColor: '#c92a2a', last: '7,430.93', chg: '52.49', chgPct: '0.71%', up: true },
-  { symbol: 'NDX', label: 'NDX', badge: '100', badgeColor: '#1971c2', hasD: true, last: '28,003.5', chg: '138.47', chgPct: '0.50%', up: true },
-  { symbol: 'BTCUSDT', label: 'BTC', badge: 'BTC', badgeColor: '#f08c00', last: '96,420.0', chg: '812.30', chgPct: '0.85%', up: true },
-  { symbol: 'ETHUSDT', label: 'ETH', badge: 'ETH', badgeColor: '#4c6ef5', last: '188.01 B', chg: '-4.99 B', chgPct: '-2.58%', up: false },
-  { symbol: 'BNBUSDT', label: 'BNB', badge: 'BNB', badgeColor: '#f3c922', last: '596.80', chg: '4.85', chgPct: '0.82%', up: true },
-  { symbol: 'SOLUSDT', label: 'SOL', badge: 'SOL', badgeColor: '#7048e8', last: '188.40', chg: '-2.15', chgPct: '-1.13%', up: false },
-  { symbol: 'XRPUSDT', label: 'XRP', badge: 'XRP', badgeColor: '#23292f', last: '2.18', chg: '0.05', chgPct: '2.35%', up: true },
-  { symbol: 'ADAUSDT', label: 'ADA', badge: 'ADA', badgeColor: '#0033ad', last: '0.89', chg: '0.02', chgPct: '2.30%', up: true },
-  { symbol: 'DOGEUSDT', label: 'DOGE', badge: 'DOGE', badgeColor: '#c2a633', last: '0.32', chg: '0.01', chgPct: '3.23%', up: true },
-  { symbol: 'DOTUSDT', label: 'DOT', badge: 'DOT', badgeColor: '#e6007a', last: '6.85', chg: '0.12', chgPct: '1.78%', up: true },
-  { symbol: 'MATICUSDT', label: 'MATIC', badge: 'POL', badgeColor: '#8247e5', last: '0.52', chg: '0.01', chgPct: '1.96%', up: true },
-  { symbol: 'LINKUSDT', label: 'LINK', badge: 'LINK', badgeColor: '#2a5ada', last: '14.25', chg: '0.35', chgPct: '2.51%', up: true },
-  { symbol: 'AVAXUSDT', label: 'AVAX', badge: 'AVAX', badgeColor: '#e84142', last: '35.80', chg: '0.72', chgPct: '2.05%', up: true },
-  { symbol: 'UNIUSDT', label: 'UNI', badge: 'UNI', badgeColor: '#ff007a', last: '9.45', chg: '0.18', chgPct: '1.94%', up: true },
-  { symbol: 'LTCUSDT', label: 'LTC', badge: 'LTC', badgeColor: '#345d9d', last: '84.20', chg: '1.65', chgPct: '2.00%', up: true },
-  { symbol: 'ATOMUSDT', label: 'ATOM', badge: 'ATOM', badgeColor: '#2e3148', last: '8.95', chg: '0.15', chgPct: '1.70%', up: true },
-  { symbol: 'NEARUSDT', label: 'NEAR', badge: 'NEAR', badgeColor: '#00c08b', last: '5.12', chg: '0.08', chgPct: '1.59%', up: true },
-  { symbol: 'APTUSDT', label: 'APT', badge: 'APT', badgeColor: '#46c1f2', last: '8.75', chg: '0.14', chgPct: '1.63%', up: true },
-  { symbol: 'OPUSDT', label: 'OP', badge: 'OP', badgeColor: '#ff0420', last: '2.18', chg: '0.04', chgPct: '1.87%', up: true },
-  { symbol: 'ARBUSDT', label: 'ARB', badge: 'ARB', badgeColor: '#28a0f0', last: '0.98', chg: '0.02', chgPct: '2.08%', up: true },
-  { symbol: 'SUIUSDT', label: 'SUI', badge: 'SUI', badgeColor: '#6fbcf0', last: '3.65', chg: '0.07', chgPct: '1.96%', up: true },
-  { symbol: 'PEPEUSDT', label: 'PEPE', badge: 'PEPE', badgeColor: '#4cad45', last: '0.0000125', chg: '0.0000003', chgPct: '2.46%', up: true },
-  { symbol: 'SHIBUSDT', label: 'SHIB', badge: 'SHIB', badgeColor: '#ff0000', last: '0.0000245', chg: '0.0000006', chgPct: '2.51%', up: true },
+  { symbol: 'NIFTY', label: 'NIFTY 50', badge: 'N50', badgeColor: '#3b5bdb', category: 'INDEX', currency: 'INR', hasD: true, last: '25,319.8', chg: '39.45', chgPct: '0.16%', up: true },
+  { symbol: 'BANKNIFTY', label: 'BANK NIFTY', badge: 'BNK', badgeColor: '#1864ab', category: 'INDEX', currency: 'INR', hasD: true, last: '63,259.5', chg: '282.40', chgPct: '0.45%', up: true },
+  { symbol: 'SENSEX', label: 'SENSEX', badge: 'SEN', badgeColor: '#0b7285', category: 'INDEX', currency: 'INR', hasD: true, last: '82,394.5', chg: '215.34', chgPct: '0.26%', up: true },
+  { symbol: 'NIFTYBEES.NS', label: 'NIFTYBEES', badge: 'ETF', badgeColor: '#2b8a3e', category: 'ETF', currency: 'INR', hasD: true, last: '268.40', chg: '1.15', chgPct: '0.43%', up: true },
+  { symbol: 'BANKBEES.NS', label: 'BANKBEES', badge: 'ETF', badgeColor: '#087f5b', category: 'ETF', currency: 'INR', hasD: true, last: '524.80', chg: '2.30', chgPct: '0.44%', up: true },
+  { symbol: 'JUNIORBEES.NS', label: 'JUNIORBEES', badge: 'ETF', badgeColor: '#5c940d', category: 'ETF', currency: 'INR', hasD: true, last: '712.50', chg: '-1.90', chgPct: '-0.27%', up: false },
+  { symbol: 'MID150BEES.NS', label: 'MID150BEES', badge: 'ETF', badgeColor: '#d9480f', category: 'ETF', currency: 'INR', hasD: true, last: '214.60', chg: '0.85', chgPct: '0.40%', up: true },
+  { symbol: 'GOLDBEES.NS', label: 'GOLDBEES', badge: 'GLD', badgeColor: '#e67700', category: 'ETF', currency: 'INR', hasD: true, last: '64.25', chg: '0.32', chgPct: '0.50%', up: true },
+  { symbol: 'MF:120716', label: 'UTI Nifty 50', badge: 'NAV', badgeColor: '#6741d9', category: 'NAV', currency: 'INR', hasD: true, last: '178.08', chg: '0.42', chgPct: '0.24%', up: true },
+  { symbol: 'MF:120684', label: 'HDFC Nifty 50', badge: 'NAV', badgeColor: '#862e9c', category: 'NAV', currency: 'INR', hasD: true, last: '234.15', chg: '0.55', chgPct: '0.24%', up: true },
+  { symbol: 'MF:119063', label: 'HDFC Sensex', badge: 'NAV', badgeColor: '#a61e4d', category: 'NAV', currency: 'INR', hasD: true, last: '752.40', chg: '1.80', chgPct: '0.24%', up: true },
+  { symbol: '^GSPC', label: 'S&P 500', badge: 'SPX', badgeColor: '#c92a2a', category: 'INDEX', region: 'US', currency: 'USD', hasD: true, last: '5,942.5', chg: '31.20', chgPct: '0.53%', up: true },
+  { symbol: '^IXIC', label: 'NASDAQ', badge: 'NDQ', badgeColor: '#1971c2', category: 'INDEX', region: 'US', currency: 'USD', hasD: true, last: '19,480.2', chg: '142.60', chgPct: '0.74%', up: true },
+  { symbol: '^DJI', label: 'Dow Jones', badge: 'DJI', badgeColor: '#1864ab', category: 'INDEX', region: 'US', currency: 'USD', hasD: true, last: '43,620.8', chg: '-84.10', chgPct: '-0.19%', up: false },
+  { symbol: '^RUT', label: 'Russell 2000', badge: 'RUT', badgeColor: '#5f3dc4', category: 'INDEX', region: 'US', currency: 'USD', hasD: true, last: '2,265.4', chg: '14.80', chgPct: '0.66%', up: true },
+  { symbol: 'SPY', label: 'S&P 500 ETF', badge: 'SPY', badgeColor: '#e03131', category: 'ETF', region: 'US', currency: 'USD', hasD: true, last: '592.40', chg: '3.15', chgPct: '0.53%', up: true },
+  { symbol: 'BTCUSDT', label: 'BTC', badge: 'BTC', badgeColor: '#f08c00', category: 'CRYPTO', currency: 'USD', last: '96,420.0', chg: '812.30', chgPct: '0.85%', up: true },
+  { symbol: 'ETHUSDT', label: 'ETH', badge: 'ETH', badgeColor: '#4c6ef5', category: 'CRYPTO', currency: 'USD', last: '3,480.00', chg: '42.10', chgPct: '1.22%', up: true },
+  { symbol: 'BNBUSDT', label: 'BNB', badge: 'BNB', badgeColor: '#f3c922', category: 'CRYPTO', currency: 'USD', last: '596.80', chg: '4.85', chgPct: '0.82%', up: true },
+  { symbol: 'SOLUSDT', label: 'SOL', badge: 'SOL', badgeColor: '#7048e8', category: 'CRYPTO', currency: 'USD', last: '188.40', chg: '-2.15', chgPct: '-1.13%', up: false },
+  { symbol: 'XRPUSDT', label: 'XRP', badge: 'XRP', badgeColor: '#23292f', category: 'CRYPTO', currency: 'USD', last: '2.18', chg: '0.05', chgPct: '2.35%', up: true },
+  { symbol: 'ADAUSDT', label: 'ADA', badge: 'ADA', badgeColor: '#0033ad', category: 'CRYPTO', currency: 'USD', last: '0.89', chg: '0.02', chgPct: '2.30%', up: true },
+  { symbol: 'DOGEUSDT', label: 'DOGE', badge: 'DOGE', badgeColor: '#c2a633', category: 'CRYPTO', currency: 'USD', last: '0.32', chg: '0.01', chgPct: '3.23%', up: true },
+  { symbol: 'DOTUSDT', label: 'DOT', badge: 'DOT', badgeColor: '#e6007a', category: 'CRYPTO', currency: 'USD', last: '6.85', chg: '0.12', chgPct: '1.78%', up: true },
+  { symbol: 'MATICUSDT', label: 'MATIC', badge: 'POL', badgeColor: '#8247e5', category: 'CRYPTO', currency: 'USD', last: '0.52', chg: '0.01', chgPct: '1.96%', up: true },
+  { symbol: 'LINKUSDT', label: 'LINK', badge: 'LINK', badgeColor: '#2a5ada', category: 'CRYPTO', currency: 'USD', last: '14.25', chg: '0.35', chgPct: '2.51%', up: true },
+  { symbol: 'AVAXUSDT', label: 'AVAX', badge: 'AVAX', badgeColor: '#e84142', category: 'CRYPTO', currency: 'USD', last: '35.80', chg: '0.72', chgPct: '2.05%', up: true },
+  { symbol: 'UNIUSDT', label: 'UNI', badge: 'UNI', badgeColor: '#ff007a', category: 'CRYPTO', currency: 'USD', last: '9.45', chg: '0.18', chgPct: '1.94%', up: true },
+  { symbol: 'LTCUSDT', label: 'LTC', badge: 'LTC', badgeColor: '#345d9d', category: 'CRYPTO', currency: 'USD', last: '84.20', chg: '1.65', chgPct: '2.00%', up: true },
+  { symbol: 'ATOMUSDT', label: 'ATOM', badge: 'ATOM', badgeColor: '#2e3148', category: 'CRYPTO', currency: 'USD', last: '8.95', chg: '0.15', chgPct: '1.70%', up: true },
+  { symbol: 'NEARUSDT', label: 'NEAR', badge: 'NEAR', badgeColor: '#00c08b', category: 'CRYPTO', currency: 'USD', last: '5.12', chg: '0.08', chgPct: '1.59%', up: true },
+  { symbol: 'APTUSDT', label: 'APT', badge: 'APT', badgeColor: '#46c1f2', category: 'CRYPTO', currency: 'USD', last: '8.75', chg: '0.14', chgPct: '1.63%', up: true },
+  { symbol: 'OPUSDT', label: 'OP', badge: 'OP', badgeColor: '#ff0420', category: 'CRYPTO', currency: 'USD', last: '2.18', chg: '0.04', chgPct: '1.87%', up: true },
+  { symbol: 'ARBUSDT', label: 'ARB', badge: 'ARB', badgeColor: '#28a0f0', category: 'CRYPTO', currency: 'USD', last: '0.98', chg: '0.02', chgPct: '2.08%', up: true },
+  { symbol: 'SUIUSDT', label: 'SUI', badge: 'SUI', badgeColor: '#6fbcf0', category: 'CRYPTO', currency: 'USD', last: '3.65', chg: '0.07', chgPct: '1.96%', up: true },
+  { symbol: 'PEPEUSDT', label: 'PEPE', badge: 'PEPE', badgeColor: '#4cad45', category: 'CRYPTO', currency: 'USD', last: '0.0000125', chg: '0.0000003', chgPct: '2.46%', up: true },
+  { symbol: 'SHIBUSDT', label: 'SHIB', badge: 'SHIB', badgeColor: '#ff0000', category: 'CRYPTO', currency: 'USD', last: '0.0000245', chg: '0.0000006', chgPct: '2.51%', up: true },
 ];
 
 const DARK_STYLES: Record<string, any> = {
@@ -1405,6 +1444,8 @@ export default function Chart({
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isChartDragging, setIsChartDragging] = useState(false);
+  const [watchFilter, setWatchFilter] = useState<WatchFilter>('ALL');
+  const [marketMeta, setMarketMeta] = useState<CandleMeta>(() => inferMarketMeta(symbol));
   const toolbarRef = useRef<HTMLDivElement>(null);
   const indicatorPanesRef = useRef<Record<string, string>>({});
 
@@ -1429,6 +1470,12 @@ export default function Chart({
   }, []);
 
   /* Normalize interval for klinecharts / API */
+  const isNavSymbol = useMemo(
+    () => inferMarketMeta(symbol).kind === 'NAV',
+    [symbol],
+  );
+  const isUsSymbol = useMemo(() => isUsIndexSymbol(symbol), [symbol]);
+
   const normalizedInterval = useMemo(() => {
     const map: Record<string, string> = {
       '1m': '1m',
@@ -1441,8 +1488,18 @@ export default function Chart({
       W: '1w',
       '1d': '1d',
     };
-    return map[interval] ?? interval;
-  }, [interval]);
+    const mapped = map[interval] ?? interval;
+    if (isNavSymbol && INTRADAY_INTERVALS.has(mapped)) {
+      return '1d';
+    }
+    return mapped;
+  }, [interval, isNavSymbol]);
+
+  useEffect(() => {
+    if (isNavSymbol && INTRADAY_INTERVALS.has(interval)) {
+      onIntervalChange?.('1d');
+    }
+  }, [isNavSymbol, interval, onIntervalChange]);
 
   /* Live clock */
   useEffect(() => {
@@ -1517,9 +1574,11 @@ export default function Chart({
     let unsubscribe: (() => void) | undefined;
     let cancelled = false;
 
-    fetchCandles(symbol, normalizedInterval)
-      .then((data) => {
-        if (cancelled || !Array.isArray(data) || data.length === 0) return;
+    fetchCandlesWithMeta(symbol, normalizedInterval)
+      .then(({ candles: data, meta }) => {
+        if (cancelled) return;
+        setMarketMeta(meta);
+        if (!Array.isArray(data) || data.length === 0) return;
         dataRef.current = data;
         setLegendCandle(data[data.length - 1]);
         chart.applyNewData(data);
@@ -1769,6 +1828,27 @@ export default function Chart({
     [symbol],
   );
 
+  const filteredWatchlist = useMemo(() => {
+    if (watchFilter === 'INDIA') {
+      return WATCHLIST.filter((w) => w.category !== 'CRYPTO' && w.region !== 'US');
+    }
+    if (watchFilter === 'US') {
+      return WATCHLIST.filter((w) => w.region === 'US');
+    }
+    if (watchFilter === 'CRYPTO') {
+      return WATCHLIST.filter((w) => w.category === 'CRYPTO');
+    }
+    return WATCHLIST;
+  }, [watchFilter]);
+
+  const activeKind = marketMeta.kind ?? activeWatch.category;
+  const activeCurrency = marketMeta.currency ?? activeWatch.currency;
+  const activeSourceTag = isUsSymbol
+    ? activeKind === 'ETF'
+      ? 'US · ETF'
+      : 'US · INDEX'
+    : formatSourceTag(activeKind);
+
   return (
     <div className={`tv-shell ${theme}`}>
       <header className="tv-topbar">
@@ -1784,22 +1864,17 @@ export default function Chart({
           <button
             className="tv-symbol-pill"
             onClick={() => {
-              const symbols = [
-                'BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT', 'XRPUSDT',
-                'ADAUSDT', 'DOGEUSDT', 'DOTUSDT', 'MATICUSDT', 'LINKUSDT',
-                'AVAXUSDT', 'UNIUSDT', 'LTCUSDT', 'ATOMUSDT', 'NEARUSDT',
-                'APTUSDT', 'OPUSDT', 'ARBUSDT', 'SUIUSDT',
-              ];
-              const idx = symbols.indexOf(symbol);
-              const next = symbols[(idx + 1) % symbols.length];
-              onSymbolChange?.(next);
+              const list = filteredWatchlist.length > 0 ? filteredWatchlist : WATCHLIST;
+              const idx = list.findIndex((w) => w.symbol === symbol);
+              const next = list[(idx + 1) % list.length];
+              onSymbolChange?.(next.symbol);
             }}
             title="Switch symbol"
           >
             <span className="tv-symbol-dot">
               <SymbolMark symbol={symbol} size={12} />
             </span>
-            <span>{symbol.replace('USDT', '')}</span>
+            <span>{activeWatch.label}</span>
           </button>
 
           <button className="tv-icon-btn" title="Chart layout">
@@ -1811,17 +1886,21 @@ export default function Chart({
 
           <div className="tv-intervals" role="group" aria-label="Timeframe">
             {TOP_INTERVALS.map((iv) => {
+              const mappedIv = iv === 'D' ? '1d' : iv === 'W' ? '1w' : iv;
+              const isDisabled = isNavSymbol && INTRADAY_INTERVALS.has(mappedIv);
               const isActive =
-                iv === interval ||
-                (iv === 'D' && interval === '1d') ||
-                (iv === 'W' && interval === '1w');
+                iv === normalizedInterval ||
+                (iv === 'D' && normalizedInterval === '1d') ||
+                (iv === 'W' && normalizedInterval === '1w');
               return (
                 <button
                   key={iv}
-                  className={`tv-interval-btn ${isActive ? 'active' : ''}`}
-                  onClick={() =>
-                    onIntervalChange?.(iv === 'D' ? '1d' : iv === 'W' ? '1w' : iv)
-                  }
+                  disabled={isDisabled}
+                  title={isDisabled ? 'Daily/Weekly only for NAV funds' : iv}
+                  className={`tv-interval-btn ${isActive ? 'active' : ''} ${isDisabled ? 'disabled' : ''}`}
+                  onClick={() => {
+                    if (!isDisabled) onIntervalChange?.(mappedIv);
+                  }}
                 >
                   {iv}
                 </button>
@@ -2027,10 +2106,19 @@ export default function Chart({
                 <SymbolMark symbol={symbol} size={11} />
               </span>
               <span className="tv-chart-title">
-                Market Cap {symbol.replace('USDT', '')}, $ · {interval.toUpperCase()} · CRYPTOCAP
+                {activeWatch.label} ({symbol}) · {normalizedInterval.toUpperCase()} · {activeCurrency}
               </span>
-              <span className="tv-live-dot" />
-              <span className="tv-indicative-pill">Indicative data</span>
+              <span className="tv-market-tag">{activeSourceTag}</span>
+              <span className={`tv-live-dot ${marketMeta.delayed ? 'delayed' : ''}`} />
+              <span className="tv-indicative-pill">
+                {activeKind === 'NAV'
+                  ? 'EOD · NAV (Daily/Weekly)'
+                  : isUsSymbol
+                    ? 'Delayed · US'
+                    : marketMeta.delayed
+                      ? 'Delayed · IST'
+                      : 'Live'}
+              </span>
             </div>
 
             {legend && (
@@ -2109,6 +2197,27 @@ export default function Chart({
             </div>
           </div>
 
+          <div className="tv-watchlist-filters" role="tablist" aria-label="Market filter">
+            {(
+              [
+                { id: 'ALL', label: 'All' },
+                { id: 'INDIA', label: 'India' },
+                { id: 'US', label: 'US Indices' },
+                { id: 'CRYPTO', label: 'Crypto' },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                role="tab"
+                aria-selected={watchFilter === f.id}
+                className={`tv-watch-filter-btn ${watchFilter === f.id ? 'active' : ''}`}
+                onClick={() => setWatchFilter(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
           <div className="tv-watchlist-table-head">
             <span>Symbol</span>
             <span>Last</span>
@@ -2117,7 +2226,7 @@ export default function Chart({
           </div>
 
           <div className="tv-watchlist-rows">
-            {WATCHLIST.map((item) => (
+            {filteredWatchlist.map((item) => (
               <button
                 key={item.symbol}
                 className={`tv-watch-row ${item.symbol === symbol ? 'active' : ''}`}
@@ -2132,7 +2241,7 @@ export default function Chart({
                   </span>
                   <span className="tv-watch-name">
                     {item.label}
-                    {item.hasD && <span className="tv-d-badge">D</span>}
+                    <span className="tv-watch-kind">{formatSourceTag(item.category)}</span>
                   </span>
                 </span>
                 <span className="tv-num">{item.last}</span>
@@ -2153,7 +2262,9 @@ export default function Chart({
                 </div>
                 <div>
                   <div className="tv-symbol-card-name">{activeWatch.label}</div>
-                  <div className="tv-symbol-card-sub">{activeWatch.symbol} · Spot</div>
+                  <div className="tv-symbol-card-sub">
+                    {activeWatch.symbol} · {marketMeta.source}
+                  </div>
                 </div>
               </div>
               <div className="tv-symbol-card-icons">
@@ -2167,16 +2278,22 @@ export default function Chart({
             </div>
 
             <div className="tv-symbol-tags">
-              <span className="tv-tag open">
+              <span className={`tv-tag ${marketMeta.delayed ? 'delayed' : 'open'}`}>
                 <i />
-                Market open
+                {activeKind === 'NAV'
+                  ? 'EOD NAV'
+                  : isUsSymbol
+                    ? 'Delayed / US'
+                    : marketMeta.delayed
+                      ? 'Delayed / IST'
+                      : 'Market open'}
               </span>
-              <span className="tv-tag">CRYPTO</span>
+              <span className="tv-tag">{activeSourceTag}</span>
             </div>
 
             <div className="tv-symbol-big-price">
               {legend ? formatCompact(legend.close) : activeWatch.last}{' '}
-              <small>USD</small>
+              <small>{activeCurrency}</small>
             </div>
             <div className={`tv-symbol-change ${legendUp ? 'up' : 'down'}`}>
               {legend

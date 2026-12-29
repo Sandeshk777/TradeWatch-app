@@ -849,3 +849,79 @@
   .tv-utility-rail { width: 40px; }
   .tv-symbol-pill span:last-child { max-width: 52px; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Indian market & watchlist filter additions */
+.tv-interval-btn.disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.tv-interval-btn.disabled:hover {
+  color: var(--muted);
+  background: transparent;
+}
+
+.tv-market-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(59, 130, 246, 0.16);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.tv-live-dot.delayed {
+  background: #f59f00;
+  box-shadow: 0 0 0 3px rgba(245, 159, 0, 0.18);
+}
+
+.tv-watchlist-filters {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.tv-watch-filter-btn {
+  flex: 1;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-watch-filter-btn:hover {
+  color: var(--text);
+  background: var(--panel-2);
+}
+
+.tv-watch-filter-btn.active {
+  color: var(--text);
+  background: var(--panel-2);
+  border-color: var(--border);
+}
+
+.tv-watch-kind {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--panel-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.tv-tag.delayed i {
+  background: #f59f00;
+}
