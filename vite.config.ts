@@ -17,16 +17,16 @@ export default defineConfig({
     port: Number(process.env.PORT) || 4173,
     allowedHosts: ['tradewatch-app-cd84.onrender.com'],
   },
-  
+
   server: {
-    proxy: {
-      '/api': 'http://localhost:4000',
-      '/ws': { target: 'ws://localhost:4000', ws: true },
-    },
     // proxy: {
-    //   '/api': 'https://tradewatch-backend-qjcg.onrender.com',
+    //   '/api': 'http://localhost:4000',
     //   '/ws': { target: 'ws://localhost:4000', ws: true },
     // },
+    proxy: {
+      '/api': 'https://tradewatch-backend-qjcg.onrender.com',
+      '/ws': { target: 'ws://localhost:4000', ws: true },
+    },
   },
 })
 
